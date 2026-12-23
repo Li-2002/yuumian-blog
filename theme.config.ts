@@ -51,6 +51,18 @@ export default defineThemeConfig({
       icon: 'i-ri-snowy-line',
       color: '#38bdf8',
     },
+    {
+      name: '节拍器',
+      url: '/metronome/',
+      icon: 'i-ri-rhythm-line',
+      color: '#497cec',
+    },
+    {
+      name: '观影手记',
+      url: '/movies/',
+      icon: 'i-ri-film-line',
+      color: '#5E81AC',
+    },
   ],
 
   footer: {

@@ -1,1 +1,10 @@
 // you can custom css here
+.yun-card-body > .links:has(> .link-item.yun-icon-btn) {
+  width: 100%;
+
+  .link-item {
+    flex: 1;
+    height: auto;
+    aspect-ratio: 1;
+  }
+}

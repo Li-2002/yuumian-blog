@@ -72,8 +72,7 @@ links:
     blog: 云雀Lark
     url: https://cloudlark.cn
     avatar: https://cdn.cloudlark.cn/configs/logo.avif
-    desc: 山不让尘，川不辞盈
-    desc: 一个黑客小子！
+    desc: 山不让尘，川不辞盈。一个黑客小子！
   - name: 懋和道人
     blog: 懋和道人
     url: https://blog.dao.js.cn/
