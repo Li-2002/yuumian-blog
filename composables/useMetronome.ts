@@ -12,8 +12,8 @@ export const rhythms = [
 export const minTempo = 30
 export const maxTempo = 240
 
-// Only the accumulated practice time lives across client-side navigation.
-let practiceMs = 0
+// The practice clock keeps running across pauses and client-side navigation.
+let practiceStartedAt: number | undefined
 
 export function useMetronome() {
   const bpm = ref(120)
@@ -41,7 +41,7 @@ export function useMetronome() {
   let origin = 0
   let period = 0
   let frame = 0
-  let startedAt = 0
+  let clock: number
   let resetTaps: number
   let reducedMotion: MediaQueryList
 
@@ -109,8 +109,11 @@ export function useMetronome() {
     activeBeat.value = Math.floor(position) % beats.value + 1
     if (arm.value && !reducedMotion.matches)
       arm.value.style.transform = `rotate(${-44 * Math.cos(position * Math.PI)}deg)`
-    seconds.value = Math.floor((practiceMs + performance.now() - startedAt) / 1000)
     frame = requestAnimationFrame(draw)
+  }
+
+  function updateElapsed() {
+    seconds.value = practiceStartedAt === undefined ? 0 : Math.floor((performance.now() - practiceStartedAt) / 1000)
   }
 
   async function start() {
@@ -130,9 +133,10 @@ export function useMetronome() {
       if (!starting.value)
         return
       output.gain.value = volume.value / 100
-      startedAt = performance.now()
       playing.value = true
       scheduleBar()
+      practiceStartedAt ??= performance.now()
+      updateElapsed()
       draw()
     }
     catch {
@@ -147,8 +151,6 @@ export function useMetronome() {
   function pause() {
     if (!playing.value)
       return
-    practiceMs += performance.now() - startedAt
-    seconds.value = Math.floor(practiceMs / 1000)
     playing.value = false
     cancelAnimationFrame(frame)
     source?.stop()
@@ -165,11 +167,13 @@ export function useMetronome() {
 
   onMounted(() => {
     reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-    seconds.value = Math.floor(practiceMs / 1000)
+    updateElapsed()
+    clock = window.setInterval(updateElapsed, 250)
   })
   onBeforeUnmount(() => {
     starting.value = false
     pause()
+    window.clearInterval(clock)
     window.clearTimeout(resetTaps)
     void context?.close()
   })

@@ -48,9 +48,12 @@ async function toggleGuitar() {
           </svg>
           节拍器
         </h1>
-        <div class="clock" :data-stage="stage" title="累计练习时长，刷新页面后归零">
+        <div class="clock" :data-stage="stage" title="首次开始后持续计时，暂停节拍器不影响计时；刷新页面后归零">
           <i class="i-ri-timer-line" aria-hidden="true" />
-          <span aria-label="练习时长">{{ elapsed }}</span>
+          <div class="clock-readout">
+            <span class="clock-label">练习时长</span>
+            <strong aria-label="练习时长">{{ elapsed }}</strong>
+          </div>
           <div v-if="stage" :key="stage" class="milestone" role="status">
             <span>已练习 {{ stage * 10 }} 分钟</span>
             <i v-for="n in 12" :key="n" :style="{ '--angle': n * 30 + 'deg' }" />
@@ -264,15 +267,18 @@ async function toggleGuitar() {
 .clock {
   position: relative;
   margin-left: 16px;
-  padding-left: 16px;
-  border-left: 1px solid var(--line);
-  gap: 6px;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--muted);
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--tint);
+  gap: 8px;
+  color: var(--blue);
   transition: color .5s;
 }
-.clock i { font-size: 18px; }
+.clock > i { font-size: 23px; }
+.clock-readout { display: grid; }
+.clock-label { font-size: 10px; font-weight: 600; color: var(--muted); }
+.clock strong { font-size: 26px; font-weight: 700; line-height: 1.1; letter-spacing: .02em; }
 .clock[data-stage="1"] { color: #0b9984; }
 .clock[data-stage="2"] { color: #9864df; }
 .clock[data-stage="3"] { color: #e58223; }
@@ -488,7 +494,11 @@ async function toggleGuitar() {
   .surface { padding: 18px 16px; border-radius: 18px; }
   .studio-header h1 { font-size: 18px; gap: 4px; }
   .studio-header h1 svg { width: 23px; }
-  .clock { font-size: 14px; gap: 4px; margin-left: 9px; padding-left: 9px; }
+  .studio-header { flex-wrap: wrap; }
+  .clock { order: 1; width: 100%; margin: 12px 0 0; padding: 9px 12px; }
+  .clock-readout { display: flex; align-items: center; justify-content: space-between; flex: 1; }
+  .clock-label { font-size: 12px; }
+  .clock strong { font-size: 30px; }
   .guitar-toggle { font-size: 13px; gap: 3px; padding: 8px; }
   .swing { height: 100px; margin-top: 15px; }
   .readout { gap: 12px; }
@@ -505,7 +515,7 @@ async function toggleGuitar() {
   .volume { padding: 0 8px; }
 }
 @media (max-width: 365px) {
-  .guitar-toggle svg, .tap i, .clock i { display: none; }
+  .guitar-toggle svg, .tap i { display: none; }
   .presets { grid-template-columns: repeat(4, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {

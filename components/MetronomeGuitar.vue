@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, useId } from 'vue'
 
 defineEmits<{ close: [] }>()
 
@@ -32,10 +32,25 @@ const strings = computed(() => tuning.map((open, index) =>
 type Fret = typeof strings.value[number][number]
 const current = shallowRef<Fret>()
 const pinned = shallowRef<Fret>()
-const highlighted = computed(() => current.value ?? pinned.value)
+const highlighted = computed(() => pinned.value ?? current.value)
+const liquidId = useId()
+const droplets = computed(() => strings.value.flatMap((row, index) => {
+  const matches = row.filter(note => note.pitch === (highlighted.value?.pitch ?? tonic.value))
+  return [0, 1].map(slot => {
+    const note = matches[slot] ?? matches[0]
+    return {
+      key: `${index}-${slot}`,
+      left: `${(note.fret + .5) / 13 * 100}%`,
+      top: `${index * 33 + 16.5}px`,
+      opacity: matches[slot] ? 1 : 0,
+      background: highlighted.value && highlighted.value.midi !== note.midi ? '#b86520' : '#386be1',
+    }
+  })
+}))
 
 function pin(note: Fret) {
   pinned.value = pinned.value === note ? undefined : note
+  current.value = undefined
 }
 
 // Voicings are written from string 6 to 1. -1 means mute and 0 means open.
@@ -96,6 +111,20 @@ const chords = computed(() => ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°', 'V7']
   </div>
   <div class="board-scroll">
     <div class="fretboard" @pointerleave="current = undefined" @focusout="current = undefined">
+      <svg class="liquid-filter" aria-hidden="true">
+        <defs>
+          <filter :id="liquidId" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="2" />
+            <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" />
+          </filter>
+        </defs>
+      </svg>
+      <div class="note-flow" :style="{ filter: `url(#${liquidId})` }" aria-hidden="true">
+        <template v-for="drop in droplets" :key="drop.key">
+          <i class="drop-tail" :style="{ left: drop.left, top: drop.top, opacity: drop.opacity, background: drop.background }" />
+          <i class="drop-head" :style="{ left: drop.left, top: drop.top, opacity: drop.opacity, background: drop.background }" />
+        </template>
+      </div>
       <div v-for="(row, i) in strings" :key="i" class="string" :style="{ '--weight': (1 + i * .22) + 'px' }">
         <button
           v-for="note in row" :key="note.fret" class="note"
@@ -104,6 +133,7 @@ const chords = computed(() => ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°', 'V7']
             outside: !note.degree,
             unison: highlighted?.midi === note.midi,
             octave: highlighted && highlighted.pitch === note.pitch && highlighted.midi !== note.midi,
+            pinned: pinned === note,
           }"
           :aria-label="note.detail" :aria-pressed="pinned === note"
           @pointerenter="current = note" @focus="current = note" @click="pin(note)"
@@ -118,8 +148,9 @@ const chords = computed(() => ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°', 'V7']
       </div>
     </div>
   </div>
-  <p class="note-detail">
-    {{ highlighted?.detail ?? '悬停或轻点音符，查看弦位、音高和频率' }}
+  <p class="note-detail" :class="{ 'is-pinned': pinned }">
+    <span v-if="pinned" class="pin-state"><i class="i-ri-pushpin-2-fill" aria-hidden="true" /> 已固定</span>
+    {{ highlighted?.detail ?? '悬停查看音符，点击固定，再次点击取消' }}
   </p>
   <div class="chord-header">
     <h3>{{ keys[tonic] }} 调常用和弦</h3>
@@ -204,35 +235,74 @@ const chords = computed(() => ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°', 'V7']
   border-radius: 50%;
   background: #4076ed;
 }
-.legend i + i { margin-left: 7px; background: var(--paper); border: 2px solid #e99b51; }
+.legend i + i { margin-left: 7px; background: #b86520; }
 .board-scroll { overflow-x: auto; scrollbar-width: thin; }
-.fretboard { min-width: 494px; padding: 2px; }
+.fretboard { position: relative; min-width: 494px; padding: 2px; }
+.liquid-filter { position: absolute; width: 0; height: 0; pointer-events: none; }
+.note-flow { position: absolute; inset: 2px 2px auto; height: 198px; pointer-events: none; z-index: 1; }
+.note-flow i {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  transition: left .38s var(--ease), opacity .22s, background-color .3s;
+}
+.note-flow .drop-tail {
+  width: 20px;
+  height: 20px;
+  transition: left .58s var(--ease), opacity .22s, background-color .3s;
+}
 .string, .fret-numbers { display: grid; grid-template-columns: repeat(13, 1fr); }
 .string {
   background: linear-gradient(var(--line), var(--line)) center / 100% var(--weight) no-repeat;
 }
 .note {
+  position: relative;
   display: grid;
   place-items: center;
   border-right: 1px solid var(--line);
   height: 33px;
 }
 .note:first-child { border-right: 3px solid var(--muted); }
+.note::before {
+  content: '';
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  background: var(--base);
+  border-radius: 50%;
+  transition: background-color .3s;
+}
 .note span {
+  position: relative;
+  z-index: 2;
   display: grid;
   place-items: center;
   width: 26px;
   height: 26px;
   font: 600 12px Arial, sans-serif;
-  background: var(--base);
-  border: 1px solid transparent;
   border-radius: 50%;
-  transition: color .15s, background-color .15s, transform .18s, border-color .15s;
+  transition: color .2s, transform .3s var(--ease);
 }
-.outside span { background: var(--paper); color: var(--muted); font-weight: 400; }
-.tonic span, .unison span { background: #4076ed; color: white; }
-.octave span { color: var(--ink); background: var(--paper); border: 2px solid #e99b51; }
+.outside::before { background: var(--paper); }
+.outside span { color: var(--muted); font-weight: 400; }
+.tonic::before, .unison::before { background: #386be1; }
+.octave::before { background: #b86520; }
+.tonic span, .unison span, .octave span { color: white; }
 .unison span, .octave span { transform: scale(1.08); }
+.pinned::after {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  right: calc(50% - 16px);
+  bottom: 1px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  background: var(--ink);
+}
 .fret-numbers { text-align: center; margin-top: 4px; font-size: 11px; color: var(--muted); }
 .marker { font-weight: 700; color: var(--blue); }
 .note-detail {
@@ -246,6 +316,8 @@ const chords = computed(() => ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°', 'V7']
   font-size: 13px;
   text-align: center;
 }
+.note-detail.is-pinned { color: var(--ink); background: var(--tint); }
+.pin-state { display: inline-flex; align-items: center; gap: 3px; margin-right: 8px; color: var(--blue); font-weight: 600; }
 .chord-header { margin: 18px 0 10px; }
 .chord-header h3 { font-size: 16px; font-weight: 600; color: var(--ink); margin: 0; }
 .chords { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }

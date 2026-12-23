@@ -33,10 +33,10 @@ const links: FriendLink[] = [
     title: 'BlogsClub',
   },
   {
-    text: 'BLOGS·CN',
+    text: '笔墨迹',
     img: 'https://photo.xiangming.site/img/blogscn_icon.png',
-    url: 'https://blogscn.fun/',
-    title: 'BLOGS·CN',
+    url: 'https://bimoji.cn/',
+    title: '笔墨迹',
   },
   {
     text: '博友圈',
